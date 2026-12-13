@@ -20,6 +20,14 @@ All three flags default to `false`. To preview a post without publishing it, set
 | --- | --- |
 | `draft: true` | Preview in development. Production builds omit the post and its attachments. |
 | `unlisted: true` | The direct URL works. Production lists, feeds and indexes omit the post. |
-| `noindex: true` | The page and on-site listings remain visible. Sitemaps, feeds, search and LLM text exports omit the post. |
+| `noindex: true` | The page and on-site listings remain visible. Sitemaps, feeds, on-site search, LLM text exports, the per-page Markdown mirror (`/posts/<slug>.md`) and `api/allPostMeta.json` omit the post. |
+
+### Combined visibility flags
+
+A post honors every flag you set. When two flags affect the same surface, the more restrictive behavior wins on that surface.
+
+- In a **production build**, `draft: true` takes precedence over the other flags: a draft has no production route or attachments, regardless of `unlisted` or `noindex`.
+- **`unlisted` with `noindex`:** The post keeps its direct URL. On-site listings omit it (`unlisted`), and sitemaps, feeds, on-site search and LLM text exports omit it (`noindex`).
+- **`draft` with `noindex` in development:** You can preview the draft locally at its URL; export surfaces still omit it, and a production build emits no route for the post.
 
 See [Upgrading and rolling back](./update#suntory) for the package upgrade procedure.
