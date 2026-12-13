@@ -43,9 +43,8 @@ draft: false
 | `image` | `string` | No | Cover image path |
 | `tags` | `string[]` | No | Post tags |
 | `category` | `string` | No | Post category |
-| `draft` | `boolean` | No | Draft status, drafts are not visible |
-| `private` | `boolean` | No | Never built or rendered anywhere. See [Post Visibility](./password) |
-| `noindex` | `boolean` | No | Renders at its direct URL but is excluded from the sitemap, feeds, `allPostMeta.json` and search. See [Post Visibility](./password) |
+| `draft` | `boolean` | No | Preview during development. Production builds omit the post and its attachments. |
+| `noindex` | `boolean` | No | Keep the page and on-site listings. Exclude it from sitemaps, feeds, search and LLM text exports. |
 | `unlisted` | `boolean` | No | Renders at its direct URL but is omitted from all listings, feeds and indexes. See [Post Visibility](./password) |
 | `pinned` | `boolean` | No | Pin to top of post list |
 | `slug` | `string` | No | Custom URL path |
@@ -55,8 +54,8 @@ draft: false
 | `licenseName` | `string` | No | Custom license name |
 | `licenseUrl` | `string` | No | Custom license URL |
 | `sourceLink` | `string` | No | Source/reference link |
-| `password` | removed | — | Removed in Suntory 6.17.0 (F-34). Keeping this key fails the build with `LEGACY_ENCRYPTION_FORBIDDEN`. See [Post Visibility](./password) for migration |
-| `passwordHint` | removed | — | Removed together with `password` |
+| `private` | removed | — | Any value fails the build. Delete boolean `private: false`. Replace all other values with `draft: true`. |
+| `password`, `passwordHint`, `encrypted` | removed | — | Any of these fails the build. See [Post visibility and migration](./password). |
 | `series` | `string` | No | Series name. When set, a collapsible series navigation box appears above the article body. See [Article Series](#article-series) |
 | `seriesOrder` | `number` | No | Sort order within the series (ascending); posts without it sort after posts that have it |
 

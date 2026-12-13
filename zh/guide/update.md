@@ -1,4 +1,22 @@
-# 更新模板
+# 升级与回滚
+
+## Suntory 主题包 {#suntory}
+
+使用 Suntory 起始项目的站点请通过安装包升级。下方的 Git 合并和手动覆盖步骤仅适用于 Firefly 源码模板。
+
+### 升级步骤
+
+1. 保留上一版 `suntory-theme` 压缩包。按相对路径记录 `content/**`、`data/**`、`public/**`、`suntory.config.yaml`、`astro.config.mjs` 和 `src/content.config.ts` 中每个文件的哈希值。这些文件归用户所有，主题包绝不会覆盖它们。
+2. 使用站点的包管理器安装新版压缩包。手动修改文件前，对比安装前后的路径和哈希值，两者必须完全一致。
+3. 构建前请[迁移旧文章](./password)。顶层 `private` 无论取何值都会阻止构建。布尔值为 `false` 时删除该字段，其他情况改为 `draft: true`。先把敏感内容移到站点之外，再删除 `password`、`passwordHint` 和 `encrypted`。保留任一字段都会阻止构建。
+4. 从 `suntory.config.yaml` 删除 `devPrivatePreview` 和 `legacyComments`。这两个配置项只会触发 `CONFIG_REMOVED_KEY` 警告，不影响运行。未知配置项会导致构建失败。
+5. 重新构建，检查一篇已发布文章、对应的订阅条目及其媒体链接。
+
+### 回滚
+
+为区分手动修改和安装包造成的变化，回滚前请再次记录上述文件的路径和哈希值。重新安装上一版压缩包，再与回滚前的记录逐项对比。如有差异，请先查明原因再重新构建。重装主题包会保留你手动做的修改。
+
+## Firefly 源码模板
 
 本指南介绍如何将 Firefly 模板更新到最新版本。
 
@@ -75,46 +93,3 @@ pnpm dev
 3. **依赖更新**：运行 `pnpm install` 确保依赖是最新的
 4. **本地预览**：运行 `pnpm dev` 在本地预览，确认页面渲染正常
 5. **构建测试**：运行 `pnpm build` 确认构建没有错误
-
-## 升级到 Suntory 6.17.0（L5 精简批次 — 破坏性变更）
-
-6.17.0 精简批次移除了若干功能并调整了默认值。更新后请逐项核对以下清单；当旧键仍然存在时，构建会明确报错（绝不静默丢弃内容）。
-
-### 内容迁移（`pnpm build` 成功前必须完成）
-
-| 旧 Front-matter 键 | 状态 | 处理方式 |
-|---|---|---|
-| `password` / `passwordHint` / `encrypted`（文章） | 已移除（F-34） | 删除这些键，或将文件移动到 `src/content/_quarantine/`。保留任意一个都会使构建报 `LEGACY_ENCRYPTION_FORBIDDEN` 失败。详见 [文章可见性](./password) |
-| `password` / `passwordHint`（相册） | 已移除（F-50，相册功能已删除） | 把仍需要的相册内容迁移到普通文章 |
-
-### 已移除的路由（现为真 HTTP 404）
-
-| 路由 | 说明 |
-|---|---|
-| `/gallery/`、`/gallery/<album>/` | 已移除（F-50）。构建期 fail-closed 守卫还会拒绝任何消费者的 `public/gallery/**` 文件进入 `dist/` |
-| `/dynamic/`、`/dynamic/comments/`、`/api/dynamic.json` | 已移除（F-48/F-70）。动态侧边栏组件随之移除 |
-| `/booknav/`、`/sponsor/`、`/vndb/`、`/bilibili/`、`/bangumi/`、`/mal/` | 路由未删除，但默认关闭（`siteConfig.pages.<k>: false`）——在 `src/config/siteConfig.ts` 中按需重新开启 |
-| 樱花特效、Live2D/Spine 看板娘、音乐播放器 | 已移除（F-60..63） |
-
-### 已删除的配置文件
-
-自定义代码中引用了以下文件的请删除相关 import/用法：`src/config/galleryConfig.ts`、`dynamicConfig.ts`、`effectsConfig.ts`、`pioConfig.ts`、`musicConfig.ts`（及其 `src/types/` 对应文件）。`siteConfig.ts` 中的 `pages.gallery` / `pages.dynamic` 开关已不存在。
-
-### 默认值变更
-
-| 设置 | 旧默认 | 新默认 |
-|---|---|---|
-| `plantumlConfig.enable` | 演示/外部渲染 | `false` —— 远程 PlantUML 渲染 fail-closed（`PLANTUML_EXTERNAL_SERVICE_FORBIDDEN`） |
-| `plantumlConfig.darkTheme` | 各版本不一 | `"cyborg"` |
-| `randomCoverImage.apis` | 演示 API 端点 | `[]`（启用前自行填入可信接口） |
-| `friendsConfig.showCustomContent` | 演示友链 | `false` |
-| `backgroundWallpaper` 打字机/链接/波浪/渐变 | 演示动画 | 全部 `false`，高度 `"10%"` |
-| Front-matter 发布标志 | 仅 `draft` | `draft` / `private` / `noindex` / `unlisted`（见 [文章可见性](./password)） |
-
-### 子路径部署
-
-Astro `base` 现已参数化以支持子路径部署（订阅源、OG 图、发现链接均遵循该值）。若部署在子路径下，请设置 `BASE_URL` 环境变量，而不是重写 URL（订阅源、OG 图与发现链接均从该值派生）。
-
-::: tip
-未知的 front-matter 键和已删除的配置键都会明确报错而不是被忽略——升级后构建变红，几乎总是对应上表中的某一行，且错误信息会指出违规的文件或键。
-:::
