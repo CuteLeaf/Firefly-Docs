@@ -48,9 +48,10 @@ build:
 | 文章头部字段 | 页面地址 | 附件地址 |
 | --- | --- | --- |
 | 未指定 slug | `/posts/group/chapter/` | `/posts/group/chapter/note.bin` |
-| `slug: hello` 和 `lang: zh-CN` | `/posts/hello/` | `/posts/hello/note.bin` |
+| `slug: hello` | `/posts/hello/` | `/posts/hello/note.bin` |
+| `slug: hello` 和 `lang: zh-CN`，站点默认 `en` | `/zh-CN/posts/hello/` | `/posts/hello/note.bin` |
 
-附件输出路径为 `posts/<routeSlug>/<相对路径>`。指定 `slug` 后，页面与附件的路径一起改变。订阅条目的 `id` 不决定路由，`lang` 也不会添加路径前缀。链接要保留子目录结构，文件名大小写必须与原文件一致。在区分大小写的主机上，`Note.bin` 和 `note.bin` 是不同的文件。
+附件输出路径为 `posts/<routeSlug>/<相对路径>`。指定 `slug` 后，页面与附件的路径一起改变。订阅条目的 `id` 不决定路由。文章的语言由其 `lang` 字段决定；未设置时使用站点默认语言。默认语言的路由不带前缀，`locales.supported` 中列出的其他每种语言均在 `/<locale>/` 前缀下提供服务，因此 `slug: hello` 在默认语言下为 `/posts/hello/`，在 `zh-CN` 下为 `/zh-CN/posts/hello/`；非默认语言的文章不会发布在无前缀的路由上。附件路径从不包含语言段——附件始终在站点根下的 `posts/<routeSlug>/<相对路径>`——因此在非默认语言页面上应从站点根链接附件，而不是使用相对路径。链接要保留子目录结构，文件名大小写必须与原文件一致。在区分大小写的主机上，`Note.bin` 和 `note.bin` 是不同的文件。
 
 Markdown 文件不会作为附件复制。嵌套文章的附件只按自己的路由发布。生产构建不输出草稿及其附件。顶层 `private` 无论取何值都会阻止构建。布尔值为 `false` 时删除该字段，其他情况改为 `draft: true`。
 

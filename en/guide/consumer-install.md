@@ -18,6 +18,8 @@ locales:
     - en
 ```
 
+A post's locale is its `lang` frontmatter field, or the site's default locale when the field is absent. The default locale is served without a URL prefix; every other locale listed under `locales.supported` is served under `/<locale>/`. With `default: en` and `zh-CN` in `supported`, a post with `lang: zh-CN` is published at `/zh-CN/posts/<slug>/`, not at the unprefixed route.
+
 Unknown YAML keys fail the build. Remove the obsolete `devPrivatePreview` and `legacyComments` settings if present. They only produce warnings. Use `draft: true` in post frontmatter for development previews.
 
 ### Hosting under a subpath

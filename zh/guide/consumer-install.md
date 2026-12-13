@@ -18,6 +18,8 @@ locales:
     - en
 ```
 
+文章的语言由其头部 `lang` 字段决定；未设置时使用站点默认语言。默认语言的路由不带 URL 前缀，`locales.supported` 中列出的其他每种语言均在 `/<locale>/` 下提供服务。当 `default` 为 `en` 且 `supported` 包含 `zh-CN` 时，设置了 `lang: zh-CN` 的文章发布在 `/zh-CN/posts/<slug>/`，而不是无前缀的路由。
+
 未知的 YAML 配置项会导致构建失败。如有 `devPrivatePreview` 和 `legacyComments`，请删除。这两项已移除，只会触发警告。开发时要预览草稿，请在文章头部设置 `draft: true`。
 
 ### 部署到子路径

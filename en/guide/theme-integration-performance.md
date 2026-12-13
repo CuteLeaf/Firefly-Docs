@@ -48,9 +48,10 @@ For example, place `note.bin` beside `content/posts/group/chapter/index.md` and 
 | Post frontmatter | Page URL | Attachment URL |
 | --- | --- | --- |
 | No explicit slug | `/posts/group/chapter/` | `/posts/group/chapter/note.bin` |
-| `slug: hello` and `lang: zh-CN` | `/posts/hello/` | `/posts/hello/note.bin` |
+| `slug: hello` | `/posts/hello/` | `/posts/hello/note.bin` |
+| `slug: hello` and `lang: zh-CN`, site default `en` | `/zh-CN/posts/hello/` | `/posts/hello/note.bin` |
 
-The output path is `posts/<routeSlug>/<relative-path>`. An explicit `slug` changes the page and attachment paths together. The feed `id` does not set the route, and `lang` adds no prefix. Preserve subdirectories and match each filename's case in links. On a case-sensitive host, `Note.bin` and `note.bin` are different files.
+The output path is `posts/<routeSlug>/<relative-path>`. An explicit `slug` changes the page and attachment paths together. The feed `id` does not set the route. A post's locale is its `lang` field, or the site's default locale when the field is absent. The default locale is served without a prefix and every other locale listed under `locales.supported` is served under `/<locale>/`, so `slug: hello` gives `/posts/hello/` in the default locale and `/zh-CN/posts/hello/` in `zh-CN`; a non-default-locale post is not published at the unprefixed route. Attachment paths never carry the locale segment — an attachment is always `posts/<routeSlug>/<relative-path>` under the site root — so link an attachment from the site root on a non-default-locale page rather than relatively. Preserve subdirectories and match each filename's case in links. On a case-sensitive host, `Note.bin` and `note.bin` are different files.
 
 Markdown files are never copied as attachments. A nested bundle publishes its own files only under its own route. Production builds omit drafts and their attachments. A top-level `private` key always fails the build. Delete boolean `private: false` and replace other values with `draft: true`.
 
