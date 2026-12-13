@@ -41,6 +41,7 @@ export default defineConfig({
               text: '入门',
               items: [
                 { text: '快速开始', link: '/zh/guide/getting-started' },
+                { text: '安装与配置主题包', link: '/zh/guide/consumer-install' },
                 { text: '编写文章', link: '/zh/guide/writing' },
                 { text: '部署指南', link: '/zh/guide/deploy' },
                 { text: '更新主题', link: '/zh/guide/update' },
@@ -138,6 +139,7 @@ export default defineConfig({
               text: 'Getting Started',
               items: [
                 { text: 'Quick Start', link: '/en/guide/getting-started' },
+                { text: 'Install the Theme Package', link: '/en/guide/consumer-install' },
                 { text: 'Writing Posts', link: '/en/guide/writing' },
                 { text: 'Deployment Guide', link: '/en/guide/deploy' },
                 { text: 'Updating', link: '/en/guide/update' },
