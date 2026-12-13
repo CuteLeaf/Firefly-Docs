@@ -4,7 +4,7 @@ This guide covers two related topics: the `suntory-theme` Astro integration (sit
 
 ## suntory.config.yaml
 
-Firefly validates an optional `suntory.config.yaml` file at the project root through the `suntory-theme` Astro integration. The file is strict-schema validated (YAML 1.2): unknown keys fail the build with a `CONFIG_UNKNOWN_KEY` diagnostic, and invalid values fail with `CONFIG_SCHEMA`, both naming the offending path — values are never echoed in the error output.
+For a site using the packed theme and the standard starter, keep `suntory.config.yaml` in the project root. The integration requires a nonempty title, a default locale and at least one supported locale. Unknown keys fail the build.
 
 ```yaml
 site:
@@ -13,8 +13,8 @@ site:
   timeZone: UTC           # optional, default UTC
 
 locales:
-  default: zh-cn          # lowercase BCP-47 tag (regex-validated)
-  supported: [zh-cn]      # at least one; each tag validated
+  default: en             # lowercase BCP-47 tag (regex-validated)
+  supported: [en]         # at least one; each tag validated
 
 content:                  # optional, all defaults shown
   root: content
@@ -35,54 +35,32 @@ taxonomies:
 
 build:
   instant: "2026-01-01T00:00:00Z"   # optional pinned publish instant
-
-devPrivatePreview: false  # dev-only private-content preview; prod always false
 ```
 
-The file is **optional** — a tree without it skips validation and the integration still performs its build-phase work. Deprecated legacy keys are accepted with a structured `[CONFIG_DEPRECATED_KEY]` warning naming their replacement.
+Remove `devPrivatePreview` and `legacyComments`. They only trigger `CONFIG_REMOVED_KEY` warnings. Preview unpublished posts with `draft: true` in the post frontmatter.
 
-If the site config file lives elsewhere, pass a name to the integration in `astro.config.mjs`:
+## Page bundle attachments
 
-```js
-suntoryTheme({ configFile: "config/suntory.yaml" })
-```
+Keep the post and its assets together under `content/posts/`. A bundle has exactly one entry named **`index.md` or `index.mdx`**. The loader checks case exactly. Variants such as `Index.MD` and `index.markdown` do not create a post, but they still prevent an outer bundle from publishing files in that directory.
 
-You can also inject your own YAML parser with `suntoryTheme({ parseYaml })` (any `(text: string) => unknown` function, e.g. `import { parse } from "yaml"`); by default the integration resolves the `yaml` package through normal Node package resolution.
+For example, place `note.bin` beside `content/posts/group/chapter/index.md` and link to it with `[Notes](note.bin)`. On a site served at the root, the same relative link works in both cases below.
 
-## Page Bundle attachments (ICR-OD-05=A)
+| Post frontmatter | Page URL | Attachment URL |
+| --- | --- | --- |
+| No explicit slug | `/posts/group/chapter/` | `/posts/group/chapter/note.bin` |
+| `slug: hello` and `lang: zh-CN` | `/posts/hello/` | `/posts/hello/note.bin` |
 
-A **Leaf Page Bundle** is a post whose source is a directory with an `index.md` (or `index.mdx` / `index.markdown`) plus attachment files. At the end of every production build, the integration publishes bundle attachments to locale-qualified paths under the output directory:
+The output path is `posts/<routeSlug>/<relative-path>`. An explicit `slug` changes the page and attachment paths together. The feed `id` does not set the route, and `lang` adds no prefix. Preserve subdirectories and match each filename's case in links. On a case-sensitive host, `Note.bin` and `note.bin` are different files.
 
-```
-src/content/posts/my-bundle/
-├── index.md          (frontmatter: id: my-bundle)
-├── cover.png         → dist/posts/my-bundle/cover.png
-└── assets/deep.txt   → dist/posts/my-bundle/assets/deep.txt
-```
+Markdown files are never copied as attachments. A nested bundle publishes its own files only under its own route. Production builds omit drafts and their attachments. A top-level `private` key always fails the build. Delete boolean `private: false` and replace other values with `draft: true`.
 
-Destination rules:
+If you see `ATTACHMENT_PROTECTED_SOURCE`, move protected posts outside public bundles or remove symlinks into protected directories. If both index files exist, keep just one or split the posts into separate directories.
 
-- **Locale qualification**: a post with frontmatter `lang: zh-CN` publishes to `posts/zh-cn/<id>/…` (lowercase BCP-47), while the site default locale publishes to `posts/<id>/…`. Localized bundles sharing an `id` and a filename never collide.
-- **Route alignment**: the destination id is the post's **route slug** (the declared `slug` frontmatter, or the file path minus the `index` marker — the same id `src/pages/posts/[...slug].astro` routes), so route-relative references like `![cover](./cover.png)` resolve. The feed identity `id` (frontmatter `id:`, which drives the `urn:post:<id>:<locale>` feed GUIDs) is a separate identifier and never mints a destination — a bundle's feed id and route slug may differ.
-- **Visibility mirroring**: `draft` and `private` posts copy **0 bytes** — their attachments never reach the output. `noindex` and `unlisted` posts render at their direct URL, so their attachments ship normally.
-- **Containment**: attachment paths are validated before anything is copied — `../` traversal, absolute paths, backslashes, NUL, percent-encoded escapes, and symlinks pointing outside the content root all fail the build (exit-5 family, naming the source paths). Same-destination collisions (case-insensitive, NFC-normalized) fail closed.
-- **All-or-nothing**: the copy plan is fully validated before the first byte is written, and a mid-copy failure removes every file the run wrote — a failed build never leaves a partially published attachment set.
-
-Planning is plan-only: if planning fails, nothing is published.
-
-## Build performance & CI caching
+## Build performance and CI caching
 
 ### Content-hash pre-check
 
-Every build computes a complete-input SHA-256 fingerprint over **every output-affecting input**: content markdown and bundle assets (symlink targets hashed through), `public/`, theme integration source, templates/config, lockfiles and toolchain versions, build flags (`BASE_URL`), relevant environment variables (**values are hashed — never echoed**), and the pinned publish instant.
-
-The fingerprint is compared against the previous build's manifest:
-
-- **Identical** → the build may be skipped cleanly (`OUT-0425`).
-- **Any mutation** (a changed post, a bumped dependency, a different `BASE_URL`, a changed env value…) → full rebuild (`OUT-0426`).
-- **Missing or corrupt manifest** → always rebuild — the pre-check never skips unsafely, and a missing input fails closed (`FINGERPRINT_INPUT_MISSING`).
-
-In CI the pre-check runs before the production build and records the decision (`skip-eligible` / `rebuild`); the build step itself always runs the full native static build on PR heads — correctness first. A deployment pipeline may consume the decision to skip when fingerprint and manifest match.
+The Suntory repository's Node 22 CI job computes a SHA-256 fingerprint from inputs including source files, content, configuration, toolchain versions, `BASE_URL` and the build instant. A match with the previous manifest makes the build eligible to skip. A missing manifest or changed fingerprint calls for a rebuild. CI records the decision and still runs the full static build.
 
 ### Dual Astro caches
 

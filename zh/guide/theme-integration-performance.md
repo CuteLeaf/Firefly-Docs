@@ -4,7 +4,7 @@
 
 ## suntory.config.yaml
 
-Firefly 通过 `suntory-theme` Astro 集成校验项目根目录下可选的 `suntory.config.yaml`。该文件按严格 schema（YAML 1.2）校验：未知键会以 `CONFIG_UNKNOWN_KEY` 诊断使构建失败，非法值以 `CONFIG_SCHEMA` 失败，两者都会标明出错路径 — 错误输出中永远不会回显值本身。
+使用主题压缩包和标准起始项目时，请保留项目根目录下的 `suntory.config.yaml`。站点标题不能为空，必须指定默认语言和至少一种支持的语言。未知配置项会导致构建失败。
 
 ```yaml
 site:
@@ -35,54 +35,32 @@ taxonomies:
 
 build:
   instant: "2026-01-01T00:00:00Z"   # 可选，固定发布时刻
-
-devPrivatePreview: false  # 仅开发环境的私有内容预览；生产恒为 false
 ```
 
-该文件**可选** — 没有它时跳过校验，集成仍执行其构建期工作。已废弃的旧键会被接受并输出结构化的 `[CONFIG_DEPRECATED_KEY]` 警告，标明替代键。
+请删除 `devPrivatePreview` 和 `legacyComments`。这两项只触发 `CONFIG_REMOVED_KEY` 警告，不影响运行。要在开发时预览未发布的文章，请在文章头部设置 `draft: true`。
 
-如果站点配置文件放在别处，在 `astro.config.mjs` 中向集成传入文件名：
+## 文章目录与附件
 
-```js
-suntoryTheme({ configFile: "config/suntory.yaml" })
-```
+将文章和附件放在 `content/posts/` 下的同一个目录中。每个文章目录只能有一个入口，文件名必须是 **`index.md` 或 `index.mdx`**，大小写必须完全匹配。`Index.MD` 和 `index.markdown` 等变体不会被加载为文章，但仍会阻止外层文章发布该目录内的文件。
 
-也可以注入自己的 YAML 解析器：`suntoryTheme({ parseYaml })`（任意 `(text: string) => unknown` 函数，例如 `import { parse } from "yaml"`）；默认情况下集成通过常规 Node 包解析来加载 `yaml` 包。
+例如，将 `note.bin` 放在 `content/posts/group/chapter/index.md` 旁边，在正文中使用 `[笔记](note.bin)`。站点部署在根路径时，下面两种情况都可以使用同一个相对链接。
 
-## Page Bundle 附件（ICR-OD-05=A）
+| 文章头部字段 | 页面地址 | 附件地址 |
+| --- | --- | --- |
+| 未指定 slug | `/posts/group/chapter/` | `/posts/group/chapter/note.bin` |
+| `slug: hello` 和 `lang: zh-CN` | `/posts/hello/` | `/posts/hello/note.bin` |
 
-**叶子 Page Bundle** 是以目录形式组织的文章：目录内有 `index.md`（或 `index.mdx` / `index.markdown`）加附件文件。每次生产构建结束时，集成会把 bundle 附件发布到输出目录下带语言限定的路径：
+附件输出路径为 `posts/<routeSlug>/<相对路径>`。指定 `slug` 后，页面与附件的路径一起改变。订阅条目的 `id` 不决定路由，`lang` 也不会添加路径前缀。链接要保留子目录结构，文件名大小写必须与原文件一致。在区分大小写的主机上，`Note.bin` 和 `note.bin` 是不同的文件。
 
-```
-src/content/posts/my-bundle/
-├── index.md          （Frontmatter: id: my-bundle）
-├── cover.png         → dist/posts/my-bundle/cover.png
-└── assets/deep.txt   → dist/posts/my-bundle/assets/deep.txt
-```
+Markdown 文件不会作为附件复制。嵌套文章的附件只按自己的路由发布。生产构建不输出草稿及其附件。顶层 `private` 无论取何值都会阻止构建。布尔值为 `false` 时删除该字段，其他情况改为 `draft: true`。
 
-目标路径规则：
-
-- **语言限定**：Frontmatter 为 `lang: zh-CN` 的文章发布到 `posts/zh-cn/<id>/…`（小写 BCP-47），站点默认语言发布到 `posts/<id>/…`。共享同一 `id` 和文件名的多语言 bundle 永不冲突。
-- **路由对齐**：目标 id 使用文章的**路由 slug**（声明的 `slug` Frontmatter，或去掉 `index` 标记的文件路径 — 与 `src/pages/posts/[...slug].astro` 路由的 id 相同），因此 `![cover](./cover.png)` 这类相对路由的引用可以解析。订阅标识 `id`（Frontmatter `id:`，驱动 `urn:post:<id>:<locale>` 订阅 GUID）是另一个标识符，不会生成目标路径 — bundle 的订阅 id 与路由 slug 可能不同。
-- **可见性镜像**：`draft` 与 `private` 文章复制 **0 字节** — 其附件不会出现在输出中。`noindex` 与 `unlisted` 文章在直链上渲染，附件正常发布。
-- **路径包含**：附件路径在复制前全部校验 — `../` 穿越、绝对路径、反斜杠、NUL、百分号编码逃逸、以及指向内容根目录之外的符号链接都会使构建失败（exit-5 家族，标明源路径）。同目标冲突（大小写不敏感、NFC 归一化）直接失败。
-- **全有或全无**：复制计划在写入第一个字节之前完整校验，复制中途失败会移除本次运行已写入的每个文件 — 失败的构建不会留下部分发布的附件集。
-
-计划阶段只做计划：计划失败时不发布任何内容。
+遇到 `ATTACHMENT_PROTECTED_SOURCE` 时，请将受保护的文章移出公开文章目录，或删除指向受保护目录的符号链接。如果两个入口文件同时存在，请只保留一个，或把两篇文章分放在不同目录中。
 
 ## 构建性能与 CI 缓存
 
 ### 内容哈希预检
 
-每次构建都会计算覆盖**所有影响输出的输入**的完整输入 SHA-256 指纹：内容 Markdown 与 bundle 附件（符号链接穿透哈希）、`public/`、主题集成源码、模板/配置、锁文件与工具链版本、构建旗标（`BASE_URL`）、相关环境变量（**值只保留哈希 — 永不回显**），以及固定的发布时刻。
-
-指纹与上次构建的 manifest 对比：
-
-- **一致** → 可以干净地跳过构建（`OUT-0425`）。
-- **任何变更**（文章改动、依赖升级、不同的 `BASE_URL`、环境变量变化…）→ 完整重建（`OUT-0426`）。
-- **Manifest 缺失或损坏** → 一律重建 — 预检从不进行不安全的跳过，输入缺失直接失败（`FINGERPRINT_INPUT_MISSING`）。
-
-CI 中预检在生产构建之前运行并记录决策（`skip-eligible` / `rebuild`）；PR 头上的构建步骤始终执行完整原生静态构建 — 正确性优先。部署管线可以在指纹与 manifest 匹配时消费该决策进行跳过。
+Suntory 仓库的 Node 22 CI 任务根据源码、内容、配置、工具链版本、`BASE_URL` 和构建时刻等输入计算 SHA-256 指纹。指纹与上次构建清单一致时，预检会标记为可跳过构建。清单缺失或指纹变化时需要重新构建。CI 记录判断结果后仍会执行完整的静态构建。
 
 ### 双 Astro 缓存
 
