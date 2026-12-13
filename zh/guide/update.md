@@ -1,4 +1,22 @@
-# 更新模板
+# 升级与回滚
+
+## Suntory 主题包 {#suntory}
+
+使用 Suntory 起始项目的站点请通过安装包升级。下方的 Git 合并和手动覆盖步骤仅适用于 Firefly 源码模板。
+
+### 升级步骤
+
+1. 保留上一版 `suntory-theme` 压缩包。按相对路径记录 `content/**`、`data/**`、`public/**`、`suntory.config.yaml`、`astro.config.mjs` 和 `src/content.config.ts` 中每个文件的哈希值。这些文件归用户所有，主题包绝不会覆盖它们。
+2. 使用站点的包管理器安装新版压缩包。手动修改文件前，对比安装前后的路径和哈希值，两者必须完全一致。
+3. 构建前请[迁移旧文章](./password)。顶层 `private` 无论取何值都会阻止构建。布尔值为 `false` 时删除该字段，其他情况改为 `draft: true`。先把敏感内容移到站点之外，再删除 `password`、`passwordHint` 和 `encrypted`。保留任一字段都会阻止构建。
+4. 从 `suntory.config.yaml` 删除 `devPrivatePreview` 和 `legacyComments`。这两个配置项只会触发 `CONFIG_REMOVED_KEY` 警告，不影响运行。未知配置项会导致构建失败。
+5. 重新构建，检查一篇已发布文章、对应的订阅条目及其媒体链接。
+
+### 回滚
+
+为区分手动修改和安装包造成的变化，回滚前请再次记录上述文件的路径和哈希值。重新安装上一版压缩包，再与回滚前的记录逐项对比。如有差异，请先查明原因再重新构建。重装主题包会保留你手动做的修改。
+
+## Firefly 源码模板
 
 本指南介绍如何将 Firefly 模板更新到最新版本。
 

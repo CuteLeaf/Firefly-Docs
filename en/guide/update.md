@@ -1,4 +1,22 @@
-# Updating the template
+# Upgrading and rolling back
+
+## Suntory theme package {#suntory}
+
+Use the tarball procedure for a site built from the Suntory starter. The Git and manual instructions below apply only to the Firefly source template.
+
+### Prepare the upgrade
+
+1. Keep the previous `suntory-theme` tarball. Record a hash for each user-owned file, keyed by relative path, across `content/**`, `data/**`, `public/**`, `suntory.config.yaml`, `astro.config.mjs` and `src/content.config.ts`. The theme package never overwrites these files.
+2. Install the newer tarball with your site's package manager. Compare the paths and hashes before making any manual edits. They must be identical.
+3. [Migrate legacy posts](./password) before building. Any top-level `private` stops the build. Delete boolean `private: false` and replace all other values with `draft: true`. Move sensitive content outside the site before removing `password`, `passwordHint` or `encrypted`. Each key blocks the build.
+4. Remove `devPrivatePreview` and `legacyComments` from `suntory.config.yaml`. Both produce a `CONFIG_REMOVED_KEY` warning and have no effect. Unknown configuration keys fail the build.
+5. Rebuild and check a published article, its feed entry and its media URLs.
+
+### Roll back
+
+Record the current file paths and hashes again so you can distinguish your edits from package changes. Reinstall the previous tarball, then compare the same user-owned trees against this snapshot. Stop and investigate any difference before rebuilding. Reinstalling the package leaves your manual edits in place.
+
+## Firefly source template
 
 This guide covers how to update the Firefly template to the latest version.
 

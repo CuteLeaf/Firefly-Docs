@@ -1,74 +1,33 @@
-# Encryption Post 
+# Post visibility and encryption removal
 
-Firefly supports password protection for posts. Encrypted posts are encrypted at build time using the AES-256-GCM algorithm — the post body never appears in plaintext in the build output. Title, description, tags and cover image are public metadata and remain visible. Visitors must enter the correct password, and the browser decrypts the content locally via the Web Crypto API.
+Suntory no longer encrypts posts, prompts for a password or decrypts content. **Move sensitive articles and their attachments outside the published content tree before editing the frontmatter.** Anyone with the URL can read a published post, even if it is missing from lists or search.
 
-## Basic Usage
+## Migrate legacy posts
 
-Add the `password` field to the Front-matter to enable encryption:
+The build rejects these keys and never migrates posts automatically.
 
-```yaml
----
-title: Private Post
-published: 2025-01-01
-password: "your-password"
----
+| Top-level frontmatter | What to do |
+| --- | --- |
+| `private: false` (boolean) | Delete the key. Even this value stops the build. |
+| `private` with any other value | Replace it with `draft: true` to prevent publication. |
+| `password`, `passwordHint`, `encrypted` | Any of these stops the build. Keep protected files outside the site until you decide what can be shared. Remove all three keys before returning a post to the content tree. |
 
-All content here will be encrypted.
-```
+## Choose visibility
 
-## Password Hint
+All three flags default to `false`. To preview a post without publishing it, set `draft: true` in its frontmatter.
 
-Optionally add a `passwordHint` field to give visitors a hint:
+| Flag | Effect |
+| --- | --- |
+| `draft: true` | Preview in development. Production builds omit the post and its attachments. |
+| `unlisted: true` | The direct URL works. Production lists, feeds and indexes omit the post. |
+| `noindex: true` | The page and on-site listings remain visible. Sitemaps, feeds, on-site search, LLM text exports, the per-page Markdown mirror (`/posts/<slug>.md`) and `api/allPostMeta.json` omit the post. |
 
-```yaml
----
-title: Private Post
-published: 2025-01-01
-password: "your-password"
-passwordHint: "My birthday"
----
-```
+### Combined visibility flags
 
-## Front-matter Properties
+A post honors every flag you set. When two flags affect the same surface, the more restrictive behavior wins on that surface.
 
-| Property | Type | Required | Description |
-|----------|------|----------|-------------|
-| `password` | `string` | No | Post password. When set, the post will be encrypted |
-| `passwordHint` | `string` | No | Password hint displayed above the input field |
+- In a **production build**, `draft: true` takes precedence over the other flags: a draft has no production route or attachments, regardless of `unlisted` or `noindex`.
+- **`unlisted` with `noindex`:** The post keeps its direct URL. On-site listings omit it (`unlisted`), and sitemaps, feeds, on-site search and LLM text exports omit it (`noindex`).
+- **`draft` with `noindex` in development:** You can preview the draft locally at its URL; export surfaces still omit it, and a production build emits no route for the post.
 
-## Encryption Scope
-
-| Content | Handling |
-|---------|----------|
-| Post body | Encrypted |
-| Sponsor / Share block | Encrypted |
-| License block | Encrypted |
-| Title, metadata | Not encrypted |
-| Cover image | Not encrypted |
-| Comments | Hidden |
-| Table of Contents | Shown after decryption |
-| RSS / Atom output | Title and date only, description blanked, no body |
-| `sitemap` | Encrypted post pages and protected album pages are excluded |
-| OG image / JSON-LD / `meta description` | Use the "This content is password protected" placeholder |
-
-## Session Cache
-
-- After entering the correct password, it is cached in the browser's `sessionStorage`
-- Refreshing the page within the same session does not require re-entering the password
-- Cache is cleared when the browser is closed
-
-## Technical Details
-
-- **Encryption**: AES-256-GCM
-- **Key Derivation**: PBKDF2 (SHA-256, 100,000 iterations)
-- **Build-time encryption**: Node.js `crypto` module
-- **Client-side decryption**: Native Web Crypto API, no third-party dependencies
-- Supports both `.md` and `.mdx` formats
-
-::: tip
-The password is written in plaintext in the Front-matter and is only used at build time. The build output does not contain the original password — only the encrypted ciphertext. If the repository is public, readers can still read the password from the source and the git history — this is a polite barrier, not a security boundary; do not store truly sensitive material in encrypted posts.
-:::
-
-::: warning
-Encryption security depends on password strength. Since the ciphertext is publicly visible in the page source, weak passwords can theoretically be brute-forced. Use a sufficiently complex password.
-:::
+See [Upgrading and rolling back](./update#suntory) for the package upgrade procedure.
